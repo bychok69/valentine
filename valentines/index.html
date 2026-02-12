@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>reCAPTCHA Verification</title>
+
+<!-- ============================================================
+     CUSTOMIZATION: Google Fonts for the reveal screen
+     ============================================================ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   CUSTOMIZATION: Color Theme — change these to adjust palette
+   ============================================================ */
+:root {
+  --pink-hot: #E91E72;
+  --pink-soft: #FFF0F5;
+  --pink-medium: #FFB6C8;
+  --pink-bg: #FFC2D4;
+  --pink-reveal: #FF7EB3;
+  --red-heart: #E53E6B;
+  --green-stem: #4A8B5C;
+  --green-leaf: #6DBF7B;
+  --white: #FFFFFF;
+  --grey-border: #D3D3D3;
+  --grey-text: #555555;
+  --grey-light: #F9F9F9;
+  --grey-mid: #999999;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--grey-light);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: background 0.8s ease;
+}
+
+body.reveal-mode {
+  background: linear-gradient(170deg, #FF7EB3 0%, #FF5C8A 40%, #FF85A1 100%);
+}
+
+/* ============================================================
+   SCREEN 1: reCAPTCHA Checkbox
+   ============================================================ */
+#screen1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100vh;
+  animation: fadeIn 0.5s ease;
+}
+
+.recaptcha-widget {
+  background: var(--white);
+  border: 1px solid var(--grey-border);
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  padding: 14px 14px 14px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 305px;
+  cursor: pointer;
+  user-select: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.recaptcha-widget:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+
+.recaptcha-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.checkbox-container {
+  width: 28px;
+  height: 28px;
+  border: 2px solid #C1C1C1;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.checkbox-container.loading {
+  border-color: transparent;
+}
+
+.captcha-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #4285F4;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+
+.checkbox-container.loading .captcha-spinner {
+  display: block;
+}
+
+.recaptcha-label {
+  font-size: 14px;
+  color: #333;
+  font-weight: 400;
+}
+
+.recaptcha-right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.recaptcha-logo {
+  width: 32px;
+  height: 32px;
+}
+
+.recaptcha-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.recaptcha-brand span:first-child {
+  font-size: 7px;
+  color: #9B9B9B;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.recaptcha-brand span:last-child {
+  font-size: 10px;
+  color: #555;
+  font-weight: 400;
+}
+
+/* ============================================================
+   SCREEN 2: CAPTCHA Grid
+   ============================================================ */
+#screen2 {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100vh;
+  animation: fadeIn 0.4s ease;
+}
+
+.captcha-modal {
+  background: var(--white);
+  border-radius: 4px;
+  box-shadow: 0 4px 30px rgba(0,0,0,0.18);
+  overflow: hidden;
+  width: 340px;
+  max-width: 94vw;
+  transform: scale(0.95);
+  opacity: 0;
+  animation: modalIn 0.35s ease forwards;
+}
+
+.captcha-header {
+  background: linear-gradient(135deg, var(--pink-hot), #FF4C8B);
+  padding: 18px 16px;
+  color: var(--white);
+}
+
+.captcha-header-small {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+.captcha-header-big {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 2px 0 4px;
+  line-height: 1.2;
+}
+
+.captcha-header-sub {
+  font-size: 12.5px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* 3×3 Grid */
+.captcha-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  background: var(--white);
+  aspect-ratio: 1 / 1;
+}
+
+.grid-cell {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  background: #eee;
+  aspect-ratio: 1 / 1;
+}
+
+.grid-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.grid-cell:active img {
+  transform: scale(0.95);
+}
+
+.grid-cell.selected img {
+  filter: brightness(0.85);
+  transform: scale(0.92);
+}
+
+.grid-cell .heart-overlay {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 28px;
+  height: 28px;
+  background: var(--pink-hot);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  opacity: 0;
+  transform: scale(0);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.grid-cell.selected .heart-overlay {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Bottom bar */
+.captcha-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: 1px solid #E8E8E8;
+}
+
+.footer-icons {
+  display: flex;
+  gap: 14px;
+  font-size: 18px;
+  opacity: 0.5;
+}
+
+.verify-btn {
+  background: linear-gradient(135deg, var(--pink-hot), #FF4C8B);
+  color: var(--white);
+  border: none;
+  border-radius: 3px;
+  padding: 10px 24px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.3px;
+}
+
+.verify-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(233, 30, 114, 0.35);
+}
+
+.verify-btn:active {
+  transform: translateY(0);
+}
+
+/* Shake animation for "try again" */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.captcha-modal.shake {
+  animation: shake 0.4s ease;
+}
+
+.try-again-hint {
+  text-align: center;
+  color: var(--pink-hot);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0 16px 10px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.try-again-hint.visible {
+  opacity: 1;
+}
+
+/* ============================================================
+   SCREEN 3: Valentine's Reveal
+   ============================================================ */
+#screen3 {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Heart confetti */
+.confetti-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.confetti-heart {
+  position: absolute;
+  top: -40px;
+  font-size: 20px;
+  animation: confettiFall linear forwards;
+  opacity: 0.85;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg) scale(0.5);
+    opacity: 0;
+  }
+}
+
+/* Text */
+.reveal-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 0 24px;
+  margin-top: -15vh;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: revealUp 1s ease 0.3s forwards;
+}
+
+.reveal-title {
+  font-family: 'Dancing Script', cursive;
+  font-size: clamp(36px, 8vw, 64px);
+  color: var(--white);
+  text-shadow: 0 2px 20px rgba(0,0,0,0.1);
+  margin-bottom: 16px;
+  line-height: 1.3;
+}
+
+.reveal-subtitle {
+  font-size: clamp(14px, 3.5vw, 18px);
+  color: rgba(255,255,255,0.92);
+  font-weight: 400;
+  max-width: 380px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+/* Flowers growing from bottom */
+.flowers-container {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 65vh;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.flower-group {
+  position: absolute;
+  bottom: 0;
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  animation: growUp 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes growUp {
+  0% { transform: scaleY(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+/* ============================================================
+   UTILITY ANIMATIONS
+   ============================================================ */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes revealUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Placeholder image style */
+.placeholder-img {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: #FFF;
+  background: linear-gradient(135deg, var(--pink-medium), var(--pink-hot));
+}
+
+/* Mobile adjustments */
+@media (max-width: 380px) {
+  .captcha-modal {
+    width: 100%;
+    border-radius: 0;
+  }
+  .recaptcha-widget {
+    width: 280px;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ================================================================
+     SCREEN 1: Fake reCAPTCHA Checkbox
+     ================================================================ -->
+<div id="screen1">
+  <div class="recaptcha-widget" id="recaptchaWidget" role="button" tabindex="0">
+    <div class="recaptcha-left">
+      <div class="checkbox-container" id="checkbox">
+        <div class="captcha-spinner"></div>
+      </div>
+      <span class="recaptcha-label">I'm not a robot</span>
+    </div>
+    <div class="recaptcha-right">
+      <!-- Inline SVG reCAPTCHA logo -->
+      <svg class="recaptcha-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 2C15.4 2 2 15.4 2 32s13.4 30 30 30 30-13.4 30-30S48.6 2 32 2z" fill="none"/>
+        <path d="M32 8.5c-2.1 0-4.2.3-6.2.8L32 20V8.5z" fill="#1C3AA9"/>
+        <path d="M25.8 9.3C16.3 13 9.7 22 9.5 32.5L20 27l5.8-17.7z" fill="#4285F4"/>
+        <path d="M9.5 32.5c0 3.3.7 6.4 1.9 9.3L20 27 9.5 32.5z" fill="#3B7AEC"/>
+        <path d="M11.4 41.8c3.5 7.7 11.2 13.2 20.1 13.2L20 27 11.4 41.8z" fill="#4285F4"/>
+        <path d="M31.5 55c5 0 9.7-1.3 13.8-3.6L20 27l11.5 28z" fill="#1C3AA9"/>
+        <path d="M45.3 51.4c7-5 11.7-13.2 11.7-22.4H36.5L45.3 51.4z" fill="#4285F4"/>
+        <path d="M57 29H36.5l8.8 22.4C52 46 57 38 57 29z" fill="#3B7AEC"/>
+        <path d="M57 29c0-4.7-1.2-9.1-3.3-13L36.5 29H57z" fill="#4285F4"/>
+        <path d="M53.7 16c-4.8-6.4-12.4-10.5-20.9-10.5V20L53.7 16z" fill="#1C3AA9"/>
+        <path d="M32.8 9.5V20l20.9-4C49.3 11.4 41.7 8.5 32.8 9.5z" fill="#4285F4"/>
+      </svg>
+      <div class="recaptcha-brand">
+        <span>reCAPTCHA</span>
+        <span>Privacy – Terms</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN 2: CAPTCHA Image Grid
+     ================================================================ -->
+<div id="screen2">
+  <div class="captcha-modal" id="captchaModal">
+    <div class="captcha-header">
+      <div class="captcha-header-small">Select all images with</div>
+      <div class="captcha-header-big">your valentine</div>
+      <div class="captcha-header-sub">Click verify once there are none left.</div>
+    </div>
+
+    <div class="captcha-grid" id="captchaGrid">
+      <!-- ============================================================
+           CUSTOMIZATION: PHOTOS
+           Replace the src="" in each <img> tag with your photo URLs.
+           Photos should be square-cropped for best results.
+
+           You can use:
+           - Relative paths:  src="photos/photo1.jpg"
+           - Full URLs:       src="https://example.com/photo1.jpg"
+           - Base64:          src="data:image/jpeg;base64,..."
+           ============================================================ -->
+      <div class="grid-cell" data-index="0">
+        <img src="image1.jpg" alt="Photo 1" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">1</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+      <div class="grid-cell" data-index="1">
+        <img src="image2.jpg" alt="Photo 2" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">2</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+      <div class="grid-cell" data-index="2">
+        <img src="image3.jpg" alt="Photo 3" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">3</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+      <div class="grid-cell" data-index="3">
+        <img src="image4.jpg" alt="Photo 4" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">4</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+      <div class="grid-cell" data-index="4">
+        <img src="image5.jpg" alt="Photo 5" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">5</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+      <div class="grid-cell" data-index="5">
+        <img src="image6.jpg" alt="Photo 6" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">6</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+      <div class="grid-cell" data-index="6">
+        <img src="image7.jpg" alt="Photo 7" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">7</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+      <div class="grid-cell" data-index="7">
+        <img src="image8.jpg" alt="Photo 8" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">8</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+      <div class="grid-cell" data-index="8">
+        <img src="image9.jpg" alt="Photo 9" onerror="this.style.display='none'; this.parentElement.querySelector('.placeholder-img').style.display='flex';">
+        <div class="placeholder-img" style="display:flex;">9</div>
+        <div class="heart-overlay">❤️</div>
+      </div>
+    </div>
+
+    <div class="try-again-hint" id="tryAgainHint">Every photo is your valentine! Select them all 💕</div>
+
+    <div class="captcha-footer">
+      <div class="footer-icons">
+        <span title="Refresh">🔄</span>
+        <span title="Love">🤍</span>
+        <span title="Info">ℹ️</span>
+      </div>
+      <button class="verify-btn" id="verifyBtn">VERIFY</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN 3: Valentine's Reveal
+     ================================================================ -->
+<div id="screen3">
+  <div class="confetti-container" id="confettiContainer"></div>
+
+  <div class="reveal-content">
+    <!-- ============================================================
+         CUSTOMIZATION: Valentine's Message
+         Change the title and subtitle text below.
+         To add her name: "Happy Valentine's Day, Sarah!"
+         ============================================================ -->
+    <div class="reveal-title">❤️ Happy Valentine's Day, Julia! ❤️</div>
+    <div class="reveal-subtitle">You have successfully confirmed that you possess a heart.</div>
+  </div>
+
+  <div class="flowers-container" id="flowersContainer"></div>
+</div>
+
+<script>
+// ============================================================
+// SCREEN LOGIC
+// ============================================================
+
+const screen1 = document.getElementById('screen1');
+const screen2 = document.getElementById('screen2');
+const screen3 = document.getElementById('screen3');
+const checkbox = document.getElementById('checkbox');
+const recaptchaWidget = document.getElementById('recaptchaWidget');
+const captchaModal = document.getElementById('captchaModal');
+const verifyBtn = document.getElementById('verifyBtn');
+const tryAgainHint = document.getElementById('tryAgainHint');
+
+const selectedCells = new Set();
+
+// --- SCREEN 1: Click checkbox ---
+recaptchaWidget.addEventListener('click', () => {
+  if (checkbox.classList.contains('loading')) return;
+  checkbox.classList.add('loading');
+
+  // Simulate loading then transition
+  setTimeout(() => {
+    screen1.style.display = 'none';
+    screen2.style.display = 'flex';
+  }, 1200);
+});
+
+recaptchaWidget.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    recaptchaWidget.click();
+  }
+});
+
+// --- SCREEN 2: Grid selection ---
+document.querySelectorAll('.grid-cell').forEach(cell => {
+  cell.addEventListener('click', () => {
+    const idx = cell.dataset.index;
+    if (selectedCells.has(idx)) {
+      selectedCells.delete(idx);
+      cell.classList.remove('selected');
+    } else {
+      selectedCells.add(idx);
+      cell.classList.add('selected');
+    }
+    // Hide hint when they start selecting
+    if (selectedCells.size > 0) {
+      tryAgainHint.classList.remove('visible');
+    }
+  });
+});
+
+// --- SCREEN 2: Verify button ---
+verifyBtn.addEventListener('click', () => {
+  if (selectedCells.size === 9) {
+    // All selected — proceed to reveal
+    screen2.style.display = 'none';
+    screen3.style.display = 'flex';
+    document.body.classList.add('reveal-mode');
+    launchConfetti();
+    setTimeout(growFlowers, 1500);
+  } else {
+    // Not all selected — shake + hint
+    captchaModal.classList.add('shake');
+    tryAgainHint.classList.add('visible');
+    setTimeout(() => captchaModal.classList.remove('shake'), 500);
+  }
+});
+
+// ============================================================
+// SCREEN 3: Confetti Hearts
+// ============================================================
+function launchConfetti() {
+  const container = document.getElementById('confettiContainer');
+  const hearts = ['❤️', '💕', '💖', '💗', '🩷', '🤍', '💘'];
+  const totalHearts = 50;
+
+  for (let i = 0; i < totalHearts; i++) {
+    const heart = document.createElement('div');
+    heart.classList.add('confetti-heart');
+    heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+    heart.style.left = Math.random() * 100 + '%';
+    heart.style.fontSize = (14 + Math.random() * 18) + 'px';
+    heart.style.animationDuration = (3 + Math.random() * 4) + 's';
+    heart.style.animationDelay = (Math.random() * 3) + 's';
+    container.appendChild(heart);
+  }
+
+  // Second wave
+  setTimeout(() => {
+    for (let i = 0; i < 30; i++) {
+      const heart = document.createElement('div');
+      heart.classList.add('confetti-heart');
+      heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+      heart.style.left = Math.random() * 100 + '%';
+      heart.style.fontSize = (14 + Math.random() * 16) + 'px';
+      heart.style.animationDuration = (4 + Math.random() * 4) + 's';
+      heart.style.animationDelay = (Math.random() * 2) + 's';
+      container.appendChild(heart);
+    }
+  }, 3000);
+}
+
+// ============================================================
+// SCREEN 3: Growing Flowers (SVG)
+// ============================================================
+function growFlowers() {
+  const container = document.getElementById('flowersContainer');
+  const flowerCount = 12;
+  const screenW = window.innerWidth;
+
+  for (let i = 0; i < flowerCount; i++) {
+    const group = document.createElement('div');
+    group.classList.add('flower-group');
+
+    const xPos = (i / flowerCount) * 100 + (Math.random() * 8 - 4);
+    const height = 180 + Math.random() * 220;
+    const delay = 0.1 + Math.random() * 1.2;
+    const lean = Math.random() * 16 - 8;
+
+    group.style.left = xPos + '%';
+    group.style.height = height + 'px';
+    group.style.animationDelay = delay + 's';
+    group.style.transform = `scaleY(0) rotate(${lean}deg)`;
+
+    // Build SVG flower
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 80 ${height}`);
+    svg.setAttribute('width', '80');
+    svg.setAttribute('height', height.toString());
+    svg.style.overflow = 'visible';
+
+    // Stem
+    const stem = document.createElementNS(svgNS, 'line');
+    stem.setAttribute('x1', '40');
+    stem.setAttribute('y1', '0');
+    stem.setAttribute('x2', '40');
+    stem.setAttribute('y2', height.toString());
+    stem.setAttribute('stroke', '#4A8B5C');
+    stem.setAttribute('stroke-width', '3');
+    stem.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(stem);
+
+    // Leaves (1-2 per stem)
+    const leafCount = 1 + Math.floor(Math.random() * 2);
+    for (let l = 0; l < leafCount; l++) {
+      const leafY = height * (0.35 + l * 0.25 + Math.random() * 0.1);
+      const leafSide = (l % 2 === 0) ? -1 : 1;
+      const leaf = document.createElementNS(svgNS, 'ellipse');
+      leaf.setAttribute('cx', (40 + leafSide * 14).toString());
+      leaf.setAttribute('cy', leafY.toString());
+      leaf.setAttribute('rx', '12');
+      leaf.setAttribute('ry', '6');
+      leaf.setAttribute('fill', '#6DBF7B');
+      leaf.setAttribute('transform', `rotate(${leafSide * 30}, ${40 + leafSide * 14}, ${leafY})`);
+      svg.appendChild(leaf);
+    }
+
+    // Flower head
+    const flowerType = Math.random();
+    const cx = 40;
+    const cy = 8;
+
+    if (flowerType < 0.5) {
+      // White poppy style
+      const petalCount = 5 + Math.floor(Math.random() * 3);
+      for (let p = 0; p < petalCount; p++) {
+        const angle = (p / petalCount) * 360;
+        const petal = document.createElementNS(svgNS, 'ellipse');
+        petal.setAttribute('cx', cx.toString());
+        petal.setAttribute('cy', (cy - 10).toString());
+        petal.setAttribute('rx', '8');
+        petal.setAttribute('ry', '14');
+        petal.setAttribute('fill', flowerType < 0.25 ? '#FFF5F8' : '#FFFFFF');
+        petal.setAttribute('stroke', '#FFD4E0');
+        petal.setAttribute('stroke-width', '0.5');
+        petal.setAttribute('transform', `rotate(${angle}, ${cx}, ${cy})`);
+        svg.appendChild(petal);
+      }
+      // Center
+      const center = document.createElementNS(svgNS, 'circle');
+      center.setAttribute('cx', cx.toString());
+      center.setAttribute('cy', cy.toString());
+      center.setAttribute('r', '5');
+      center.setAttribute('fill', '#FFD700');
+      svg.appendChild(center);
+    } else {
+      // Rose / tulip style
+      const colors = ['#FF85A1', '#FF5C8A', '#E53E6B', '#FFB6C8', '#FF7EB3'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      for (let p = 0; p < 6; p++) {
+        const angle = (p / 6) * 360;
+        const petal = document.createElementNS(svgNS, 'ellipse');
+        petal.setAttribute('cx', cx.toString());
+        petal.setAttribute('cy', (cy - 8).toString());
+        petal.setAttribute('rx', '7');
+        petal.setAttribute('ry', '12');
+        petal.setAttribute('fill', color);
+        petal.setAttribute('opacity', '0.85');
+        petal.setAttribute('transform', `rotate(${angle}, ${cx}, ${cy})`);
+        svg.appendChild(petal);
+      }
+      const center = document.createElementNS(svgNS, 'circle');
+      center.setAttribute('cx', cx.toString());
+      center.setAttribute('cy', cy.toString());
+      center.setAttribute('r', '4');
+      center.setAttribute('fill', '#FFF0F5');
+      svg.appendChild(center);
+    }
+
+    group.appendChild(svg);
+    container.appendChild(group);
+  }
+}
+</script>
+
+<!--
+================================================================
+HOSTING INSTRUCTIONS
+================================================================
+
+1. NETLIFY (Easiest):
+   - Go to https://app.netlify.com/drop
+   - Create a folder with this HTML file (renamed to index.html) and your 9 photos
+   - Drag the folder onto the page
+   - Done! You'll get a free URL.
+
+2. GITHUB PAGES:
+   - Create a new GitHub repo
+   - Upload this file as index.html + your photos
+   - Go to Settings → Pages → Deploy from main branch
+   - Your site will be at https://yourusername.github.io/reponame
+
+3. VERCEL:
+   - Go to https://vercel.com/new
+   - Upload a folder with index.html + photos
+   - Deploy in one click
+
+TO ADD YOUR PHOTOS:
+  - Place your 9 square-cropped photos in the same folder as this HTML file
+  - Name them: photo1.jpg, photo2.jpg, ... photo9.jpg (or any names you like)
+  - Find each <img src=""> tag in the grid above and set the src:
+      src="photo1.jpg"  (for photo 1)
+      src="photo2.jpg"  (for photo 2)
+      ... etc.
+  - Once an img src is set and valid, the numbered placeholder auto-hides.
+================================================================
+-->
+</body>
+</html>
